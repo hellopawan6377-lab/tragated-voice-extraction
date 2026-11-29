@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TetraVoice Studio — Tetrahedral Array Voice Separator & Denoiser</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="16,3 28,24 4,24" />
+            <line x1="16" y1="3" x2="16" y2="17" />
+            <line x1="28" y1="24" x2="16" y2="17" />
+            <line x1="4" y1="24" x2="16" y2="17" />
+            <circle cx="16" cy="3" r="2.2" fill="currentColor" />
+            <circle cx="28" cy="24" r="2.2" fill="currentColor" />
+            <circle cx="4" cy="24" r="2.2" fill="currentColor" />
+            <circle cx="16" cy="17" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1>TetraVoice Studio</h1>
+          <p class="subtitle">4-Capsule Tetrahedral Array · 3D Localization · Multi-Speaker Separation · Denoising</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="statusBadge" class="status-pill">Ready</span>
+        <button id="quickDemoBtn" class="btn btn-primary">Load 3-Voice Demo</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Control Panel -->
+      <aside class="sidebar">
+        <section class="panel">
+          <h2>1. Audio Input</h2>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="upload">4-Ch File</button>
+            <button class="tab" data-tab="demo">3D Demo</button>
+            <button class="tab" data-tab="mic">Live Mic</button>
+            <button class="tab" data-tab="mix">Custom Mix</button>
+          </div>
+
+          <!-- Tab: 4-Ch Upload -->
+          <div class="tab-panel active" id="tab-upload">
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="tetraFileInput" accept=".wav,.flac,.ogg,.aiff,audio/*" hidden />
+              <div class="dropzone-inner">
+                <div class="drop-icon">🎙️</div>
+                <strong id="dropFileName">Drop 4-channel tetrahedral WAV/FLAC</strong>
+                <span>or click to browse (FLU, FRD, BLD, BRU / B-Format)</span>
+              </div>
+            </label>
+
+            <div class="field">
+              <label for="inputFormat">Array Channel Format</label>
+              <select id="inputFormat">
+                <option value="a_format" selected>A-Format Tetrahedral (FLU, FRD, BLD, BRU)</option>
+                <option value="b_format_sn3d">B-Format AmbiX SN3D (W, Y, Z, X)</option>
+                <option value="b_format_fuma">B-Format FuMa (W, X, Y, Z)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="capsuleRadius">Capsule Radius: <span id="capsuleRadiusVal">1.5 cm</span></label>
+              <input type="range" id="capsuleRadius" min="0.8" max="4.0" step="0.1" value="1.5" />
+            </div>
+
+            <button id="processUploadBtn" class="btn btn-primary btn-full" disabled>
+              Separate &amp; Denoise Upload
+            </button>
+          </div>
+
+          <!-- Tab: 3D Demo Generator -->
+          <div class="tab-panel" id="tab-demo">
+            <div class="field">
+              <label for="demoSpeakers">Simultaneous Speakers</label>
+              <select id="demoSpeakers">
+                <option value="2">2 Speakers (+45°, -55°)</option>
+                <option value="3" selected>3 Speakers (+45°, -55°, +145°)</option>
+                <option value="4">4 Speakers (+45°, -55°, +145°, -135°)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="demoSnr">Background Noise Level (SNR): <span id="demoSnrVal">10 dB</span></label>
+              <input type="range" id="demoSnr" min="0" max="24" step="1" value="10" />
+            </div>
+
+            <div class="field">
+              <label for="demoNoiseType">Noise Environment</label>
+              <select id="demoNoiseType">
+                <option value="cafe_fan" selected>Room / Cafe &amp; Fan Hum</option>
+                <option value="hvac_rumble">Heavy HVAC Rumble</option>
+                <option value="white">Broadband White Noise</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="demoReverb">Room Reverb (RT60): <span id="demoReverbVal">0.16 s</span></label>
+              <input type="range" id="demoReverb" min="0.0" max="0.45" step="0.02" value="0.16" />
+            </div>
+
+            <button id="runDemoBtn" class="btn btn-primary btn-full">
+              Generate &amp; Separate 3D Scene
+            </button>
+          </div>
+
+          <!-- Tab: Live 4-Channel Mic -->
+          <div class="tab-panel" id="tab-mic">
+            <p class="hint">
+              Capture directly from a 4-channel USB tetrahedral microphone (e.g., Zoom H3-VR / MiniDSP UMA-4 / Ambeo).
+            </p>
+            <div class="mic-meters" id="micMeters">
+              <div class="meter-row"><span>FLU</span><div class="meter-bar"><div class="meter-fill" data-ch="0"></div></div></div>
+              <div class="meter-row"><span>FRD</span><div class="meter-bar"><div class="meter-fill" data-ch="1"></div></div></div>
+              <div class="meter-row"><span>BLD</span><div class="meter-bar"><div class="meter-fill" data-ch="2"></div></div></div>
+              <div class="meter-row"><span>BRU</span><div class="meter-bar"><div class="meter-fill" data-ch="3"></div></div></div>
+            </div>
+            <div id="micStatus" class="mic-status">Microphone idle</div>
+            <div class="btn-row">
+              <button id="micStartBtn" class="btn btn-secondary">Start 4-Ch Capture</button>
+              <button id="micStopBtn" class="btn btn-primary" disabled>Stop &amp; Process</button>
+            </div>
+          </div>
+
+          <!-- Tab: Custom 3D Mix -->
+          <div class="tab-panel" id="tab-mix">
+            <p class="hint">
+              Upload 2–4 individual mono voice clips, assign their 3D angles, synthesize a tetrahedral recording, and separate them.
+            </p>
+            <div id="mixTracksList" class="mix-tracks-list">
+              <div class="mix-track-row">
+                <input type="file" class="mix-file" accept=".wav,.flac,.ogg,audio/*" />
+                <div class="mix-angles">
+                  <label>Az° <input type="number" class="mix-az" value="45" min="-180" max="180" /></label>
+                  <label>El° <input type="number" class="mix-el" value="10" min="-80" max="80" /></label>
+                </div>
+              </div>
+              <div class="mix-track-row">
+                <input type="file" class="mix-file" accept=".wav,.flac,.ogg,audio/*" />
+                <div class="mix-angles">
+                  <label>Az° <input type="number" class="mix-az" value="-60" min="-180" max="180" /></label>
+                  <label>El° <input type="number" class="mix-el" value="5" min="-80" max="80" /></label>
+                </div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="addMixTrackBtn" class="btn btn-secondary">+ Add Voice</button>
+              <button id="runCustomMixBtn" class="btn btn-primary">Synthesize &amp; Separate</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- DSP Controls -->
+        <section class="panel">
+          <h2>2. Separation &amp; Denoising</h2>
+
+          <div class="field">
+            <label for="numSpeakers">Speaker Count</label>
+            <select id="numSpeakers">
+              <option value="auto" selected>Auto-Detect (Recommended)</option>
+              <option value="1">1 Speaker</option>
+              <option value="2">2 Speakers</option>
+              <option value="3">3 Speakers</option>
+              <option value="4">4 Speakers</option>
+              <option value="5">5 Speakers</option>
+              <option value="6">6 Speakers</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sepMethod">Separation Algorithm</label>
+            <select id="sepMethod">
+              <option value="hybrid_mvdr_mask" selected>Hybrid LCMV + Directional Mask</option>
+              <option value="lcmv">Null-Steered LCMV (Pure Linear)</option>
+              <option value="auxiva">AuxIVA (Blind Source Separation)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="noiseReduction">Noise Removal Strength: <span id="noiseReductionVal">78%</span></label>
+            <input type="range" id="noiseReduction" min="0" max="100" step="2" value="78" />
+          </div>
+
+          <div class="field">
+            <label for="beamSharpness">Spatial Beam Sharpness: <span id="beamSharpnessVal">68%</span></label>
+            <input type="range" id="beamSharpness" min="0" max="100" step="2" value="68" />
+          </div>
+
+          <button id="reprocessBtn" class="btn btn-secondary btn-full" disabled>
+            Apply Settings &amp; Re-Process
+          </button>
+        </section>
+      </aside>
+
+      <!-- Main Visualization & Audio Players -->
+      <section class="stage">
+        <div class="top-grid">
+          <!-- 3D Acoustic Radar -->
+          <div class="panel radar-panel">
+            <div class="panel-header">
+              <div>
+                <h2>3D Acoustic Direction Radar</h2>
+                <p class="panel-sub">Top-down 360° azimuth &amp; elevation energy map (click radar to steer custom direction)</p>
+              </div>
+              <div class="radar-actions">
+                <button id="clearCustomDirsBtn" class="btn btn-xs btn-secondary" hidden>Reset Auto DoA</button>
+                <span id="radarModeTag" class="badge">Auto DoA</span>
+              </div>
+            </div>
+            <div class="radar-wrap">
+              <canvas id="radarCanvas" width="360" height="360"></canvas>
+              <div class="radar-legend">
+                <span><strong>0°</strong> Front</span>
+                <span><strong>+90°</strong> Left</span>
+                <span><strong>-90°</strong> Right</span>
+                <span><strong>±180°</strong> Back</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Raw Tetrahedral Mix & Telemetry -->
+          <div class="panel mix-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Original Tetrahedral Mix (Noisy)</h2>
+                <p class="panel-sub">Omnidirectional W channel before separation &amp; noise removal</p>
+              </div>
+              <div class="mix-downloads">
+                <a id="downloadRaw4ch" class="btn btn-xs btn-secondary disabled" download>4-Ch Raw WAV</a>
+                <a id="downloadAllZip" class="btn btn-xs btn-primary disabled" download>Download All (.zip)</a>
+              </div>
+            </div>
+
+            <div class="mix-player-box">
+              <div class="player-controls">
+                <button id="mixPlayBtn" class="play-btn" disabled title="Play / Pause Original Mix">▶</button>
+                <div class="time-readout" id="mixTime">0:00.0 / 0:00.0</div>
+              </div>
+              <canvas id="mixWaveCanvas" class="wave-canvas" width="600" height="84"></canvas>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <span class="metric-label">Detected Voices</span>
+                <strong id="metricVoices">—</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Raw Mix SNR</span>
+                <strong id="metricMixSnr">—</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Sample Rate</span>
+                <strong id="metricSr">—</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">DSP Latency</span>
+                <strong id="metricLatency">—</strong>
+              </div>
+            </div>
+
+            <div id="customDirsBox" class="custom-dirs-box" hidden>
+              <span>Custom Steered Targets:</span>
+              <div id="customDirsChips" class="chips"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Separated Individual Voices -->
+        <div class="panel voices-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Separated &amp; Denoised Individual Voices</h2>
+              <p class="panel-sub">Listen to each isolated person individually, compare Beamformed vs Denoised, or download</p>
+            </div>
+            <div class="ab-toggle">
+              <span>Global Mode:</span>
+              <button id="globalDenoisedBtn" class="btn btn-xs btn-primary">Separated + Denoised</button>
+              <button id="globalBeamformedBtn" class="btn btn-xs btn-secondary">Beamformed Only</button>
+            </div>
+          </div>
+
+          <div id="voicesGrid" class="voices-grid">
+            <div class="empty-state">
+              <div class="empty-icon">🎧</div>
+              <h3>No tetrahedral audio processed yet</h3>
+              <p>Click <strong>Load 3-Voice Demo</strong> in the top right or upload a 4-channel tetrahedral recording to isolate individual voices and strip background noise.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
